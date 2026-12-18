@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -10,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   backend:
-    name: Backend lint
+    name: Backend checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -23,14 +24,35 @@ jobs:
       run:
         working-directory: backend
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: kontur_test
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: kontur_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kontur_test -d kontur_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      APP_ENV: test
+      SECRET_KEY: ci-only-test-secret-not-for-production
+      DATABASE_URL: postgresql+psycopg://kontur_test:test_password@localhost:5432/kontur_test
+      MEDIA_ROOT: /tmp/kontur-test-media
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
@@ -45,6 +67,12 @@ jobs:
       - name: Check Python formatting
         run: uv run --no-sync ruff format --check .
 
+      - name: Run database migrations
+        run: uv run --no-sync alembic upgrade head
+
+      - name: Run backend tests
+        run: uv run --no-sync pytest -v
+
   frontend:
     name: Frontend checks
     runs-on: ubuntu-24.04
@@ -56,15 +84,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: actions/setup-node@v4
         with:
           node-version: "24"
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -74,6 +103,9 @@ jobs:
 
       - name: Check types
         run: npm run typecheck
+
+      - name: Run frontend unit tests
+        run: npm run test
 
       - name: Build frontend
         run: npm run build
