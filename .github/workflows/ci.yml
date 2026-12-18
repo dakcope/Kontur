@@ -67,6 +67,12 @@ jobs:
       - name: Check Python formatting
         run: uv run --no-sync ruff format --check .
 
+      - name: Bandit Check
+        run: uv run --no-sync bandit -r app -ll
+
+      - name: Audit Python depend
+        run: uv run --no-sync pip-audit
+
       - name: Run database migrations
         run: uv run --no-sync alembic upgrade head
 
@@ -97,6 +103,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Audit frontend depend
+        run: npm audit --audit-level=moderate
 
       - name: Check JavaScript and TypeScript code
         run: npm run lint
