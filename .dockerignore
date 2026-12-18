@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/app/**
+!backend/migrations/**
+!backend/alembic.ini
+!backend/pyproject.toml
+!backend/uv.lock
+!frontend/
+!frontend/src/**
+!frontend/index.html
+!frontend/package*.json
+!frontend/tsconfig.json
+**/__pycache__
+**/.env

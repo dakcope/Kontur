@@ -1,0 +1,42 @@
+x-service: &service
+  image: kontur-local:${TAG:-demo}
+  build: .
+  environment:
+    APP_ENV: ${APP_ENV:-demo}
+    SECRET_KEY: ${SECRET_KEY:?run python start.py}
+    DATABASE_URL: postgresql+psycopg://kontur:${DB_PASSWORD:?run python start.py}@db:5432/kontur
+  volumes: [media:/var/lib/lms/media]
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: kontur
+      POSTGRES_USER: kontur
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U kontur"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+  init:
+    <<: *service
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["sh","-ec","alembic upgrade head && if [ \"$$APP_ENV\" != production ]; then python -m app.seed_demo; fi"]
+  app:
+    <<: *service
+    depends_on:
+      init: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:${PORT:-8000}:8000"]
+  proxy:
+    image: caddy:2-alpine
+    profiles: [tls]
+    depends_on: [app]
+    ports: ["80:80","443:443"]
+    volumes: [certs:/data]
+    command: ["caddy","reverse-proxy","--from","${DOMAIN:-localhost}","--to","app:8000"]
+volumes:
+  database:
+  media:
+  certs:

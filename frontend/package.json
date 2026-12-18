@@ -1,0 +1,30 @@
+{
+  "name": "kontur",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run src",
+    "test:e2e": "playwright test e2e"
+  },
+  "dependencies": {
+    "react": "latest",
+    "react-dom": "latest",
+    "lucide-react": "latest",
+    "react-markdown": "latest",
+    "@fontsource-variable/manrope": "latest"
+  },
+  "devDependencies": {
+    "vite": "latest",
+    "typescript": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "vitest": "latest",
+    "@playwright/test": "latest",
+    "eslint": "latest",
+    "typescript-eslint": "latest",
+    "prettier": "latest"
+  }
+}

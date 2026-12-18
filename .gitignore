@@ -1,0 +1,11 @@
+.tools/
+.env
+*.zip
+.venv/
+node_modules/
+dist/
+__pycache__/
+media/
+.*_cache/
+test-results/
+*.pyc
