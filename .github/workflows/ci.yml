@@ -169,8 +169,7 @@ jobs:
           load: true
           tags: kontur:ci-test
 
-      - name: Scan image 
-      Trivy
+      - name: Scan image Trivy
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: kontur:ci-test
