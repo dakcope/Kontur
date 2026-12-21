@@ -11,7 +11,16 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 FROM python:3.13-slim
 WORKDIR /srv
-RUN useradd -u 10001 -m kontur && mkdir -p /var/lib/lms/media && chown kontur /var/lib/lms/media
+
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+    
+RUN /usr/local/bin/python -m pip uninstall -y pip
+
+RUN useradd -u 10001 -m kontur \
+    && mkdir -p /var/lib/lms/media \
+    && chown kontur /var/lib/lms/media
 COPY --from=deps /srv/.venv .venv
 COPY --from=web /web/dist static
 COPY backend/app app
